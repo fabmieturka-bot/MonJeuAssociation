@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>Associer le nom du CMA Formation à son département</title>
+<style>
+ body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+ h1 { text-align:center; }
+ #game, #scoreboard { margin-top:20px; }
+ .pair { display:flex; gap:20px; margin:10px 0; }
+ select, button, input { padding:8px; font-size:16px; }
+ #timer { font-weight:bold; }
+ table { width:100%; border-collapse: collapse; margin-top:20px; }
+ th, td { border:1px solid #ccc; padding:8px; }
+ th { background:#eee; }
+</style>
+</head>
+<body>
+<h1>Associer le nom du CMA Formation à son département</h1>
+
+<div id="start">
+ <h2>Informations joueur</h2>
+ <label>Pseudo : <input type="text" id="pseudo" /></label><br><br>
+ <label>Nom du CMA Formation : <input type="text" id="cmaUser" /></label><br><br>
+ <button onclick="startGame()">Démarrer le jeu</button>
+</div>
+
+<div id="game" style="display:none;">
+ <p>Temps : <span id="timer">0</span> secondes</p>
+ <div id="pairs"></div>
+ <button onclick="validate()">Valider</button>
+</div>
+
+<div id="result"></div>
+
+<div id="scoreboard" style="display:none;">
+ <h2>Classement des 20 meilleurs</h2>
+ <table>
+   <thead><tr><th>Rang</th><th>Pseudo</th><th>CMA</th><th>Score</th><th>Temps</th></tr></thead>
+   <tbody id="scores"></tbody>
+ </table>
+</div>
+
+<script>
+const data = [
+ {centre:"CMA Formation Barbezieux", dep:"Charente"},
+ {centre:"CMA Formation Cognac", dep:"Charente"},
+ {centre:"CMA Formation Lagord", dep:"Charente-Maritime"},
+ {centre:"CMA Formation Saint-Germain-de-Lusignan", dep:"Charente-Maritime"},
+ {centre:"CMA Formation Boulazac", dep:"Dordogne"},
+ {centre:"CMA Formation Mont-de-Marsan", dep:"Landes"},
+ {centre:"CMA Formation La Palme", dep:"Lot-et-Garonne"},
+ {centre:"CMA Formation Niort", dep:"Deux-Sèvres"},
+ {centre:"CMA Formation Parthenay", dep:"Deux-Sèvres"},
+ {centre:"CMA Formation Saint-Benoît", dep:"Vienne"},
+ {centre:"CMA Formation Le Moulin Rabaud", dep:"Haute-Vienne"},
+ {centre:"CMA Formation INSAV", dep:"Gironde"},
+ {centre:"CMA Formation Bel’ima – Isfora", dep:"Gironde"},
+ {centre:"CMA Formation Bayonne", dep:"Pyrénées-Atlantiques"},
+ {centre:"CMA Formation Pau", dep:"Pyrénées-Atlantiques"}
+];
+
+let timer = 0, interval;
+
+function startGame() {
+ const pseudo = document.getElementById('pseudo').value;
+ const cmaUser = document.getElementById('cmaUser').value;
+ if(!pseudo || !cmaUser) { alert("Merci de remplir les champs."); return; }
+ document.getElementById('start').style.display = 'none';
+ document.getElementById('game').style.display = 'block';
+
+ const shuffled = [...data].sort(()=>Math.random()-0.5);
+ const deps = [...new Set(data.map(d=>d.dep))];
+ let html = "";
+ shuffled.forEach((item,i)=>{
+   html += `<div class='pair'>${item.centre}
+   <select id='sel${i}'>
+     <option value=''>-- Choisir --</option>
+     ${deps.map(d=>`<option value='${d}'>${d}</option>`).join('')}
+   </select></div>`;
+ });
+ document.getElementById('pairs').innerHTML = html;
+ interval = setInterval(()=>{ timer++; document.getElementById('timer').textContent = timer; },1000);
+}
+
+function validate() {
+ clearInterval(interval);
+ let score = 0;
+ const shuffled = document.querySelectorAll('#pairs .pair');
+ shuffled.forEach((row,i)=>{
+  const select = document.getElementById('sel'+i);
+  const centre = row.textContent.trim();
+  const match = data.find(d => centre.includes(d.centre));
+  if(match && select.value === match.dep) score++;
+ });
+ document.getElementById('result').innerHTML = `<h2>Résultat</h2><p>Score : ${score} / 15</p>`;
+ saveScore(score);
+}
+
+function saveScore(score){
+ const pseudo = document.getElementById('pseudo').value;
+ const cmaUser = document.getElementById('cmaUser').value;
+ let scores = JSON.parse(localStorage.getItem('scoresCMA') || '[]');
+ scores.push({pseudo, cmaUser, score, timer});
+ scores.sort((a,b)=> b.score - a.score || a.timer - b.timer);
+ scores = scores.slice(0,20);
+ localStorage.setItem('scoresCMA', JSON.stringify(scores));
+
+ let html="";
+ scores.forEach((s,i)=>{
+   html += `<tr><td>${i+1}</td><td>${s.pseudo}</td><td>${s.cmaUser}</td><td>${s.score}</td><td>${s.timer}</td></tr>`;
+ });
+ document.getElementById('scores').innerHTML = html;
+ document.getElementById('scoreboard').style.display = 'block';
+}
+</script>
+</body>
+</html>
